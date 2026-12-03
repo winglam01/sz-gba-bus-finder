@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>深圳 ⇄ 大湾区·澳门 直通巴士时刻表 | Shenzhen ⇄ GBA &amp; Macau Coach Timetable</title>
+<meta name="description" content="深圳市口岸办公室官方公布的私营跨境直巴及汽车站班车时刻表。可按日期、起点、终点搜索（支持拼音及首字母），并显示车费。Shenzhen cross-border coach timetable searchable by date, origin, destination (pinyin / initials) with fares.">
+<meta name="theme-color" content="#0f3d5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🚌</span>
+      <div>
+        <h1>深圳 ⇄ 大湾区·澳门 直通巴士时刻表</h1>
+        <p class="brand-sub">Shenzhen ⇄ Greater Bay Area &amp; Macau · Cross-border Coach Timetable</p>
+      </div>
+    </div>
+    <p class="brand-note">
+      数据来源：深圳市人民政府口岸办公室「口岸直巴短线交通」最新公布表
+      <span class="sep">·</span> <span id="dataAsOf"></span>
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ==================== search panel ==================== -->
+  <section class="panel" aria-label="搜尋條件 Search filters">
+    <form id="searchForm" autocomplete="off">
+      <div class="row row-date">
+        <div class="field">
+          <label for="dateInput">日期 <span class="en">Date</span></label>
+          <input type="date" id="dateInput" name="date">
+          <p class="daytag" id="dayTag"></p>
+        </div>
+
+        <div class="field field-grow">
+          <label for="fromInput">起点 <span class="en">Origin</span></label>
+          <div class="combo">
+            <input type="text" id="fromInput" name="from" placeholder="深圳湾 / szw / 莲塘" role="combobox" aria-expanded="false" aria-controls="fromSuggest" aria-autocomplete="list">
+            <ul class="suggest" id="fromSuggest" role="listbox" hidden></ul>
+          </div>
+        </div>
+
+        <div class="field field-grow">
+          <label for="toInput">终点 <span class="en">Destination</span></label>
+          <div class="combo">
+            <input type="text" id="toInput" name="to" placeholder="佛山 / fs / 澳门 / am" role="combobox" aria-expanded="false" aria-controls="toSuggest" aria-autocomplete="list">
+            <ul class="suggest" id="toSuggest" role="listbox" hidden></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="row row-filters">
+        <div class="field">
+          <label for="kindInput">类型 <span class="en">Type</span></label>
+          <select id="kindInput" name="kind">
+            <option value="all">全部 All</option>
+            <option value="cross_border">跨境直巴 Cross-border coach</option>
+            <option value="city_coach">跨市快线 Cross-city coach</option>
+            <option value="coach">汽车站班车 Coach station</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="portInput">口岸 <span class="en">Port</span></label>
+          <select id="portInput" name="port">
+            <option value="all">全部 All</option>
+          </select>
+        </div>
+
+        <div class="field field-op">
+          <label for="opInput">运营商 <span class="en">Operator</span></label>
+          <input type="text" id="opInput" name="op" list="opList" placeholder="全部 / 样样巴士" autocomplete="off">
+          <datalist id="opList"></datalist>
+        </div>
+
+        <div class="field field-price">
+          <label for="priceInput">最高车费 <span class="en">Max fare</span></label>
+          <input type="number" id="priceInput" name="price" min="0" step="10" placeholder="不限">
+        </div>
+      </div>
+
+      <div class="row row-cities">
+        <span class="chips-label">快捷城市 <span class="en">Cities</span></span>
+        <div class="chips" id="cityChips"></div>
+      </div>
+
+      <div class="row row-actions">
+        <button type="button" class="btn btn-ghost" id="resetBtn">清除重设 Reset</button>
+        <span class="hint">全部为深圳出发 · 搜索支持中文、拼音（shenzhenwan）及首字母（szw）；运营商可直接输入名称或简称</span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ==================== results ==================== -->
+  <section aria-label="搜尋結果 Results">
+    <div class="results-head">
+      <div>
+        <h2 id="resultCount">加载中…</h2>
+        <p class="result-sub" id="resultSub"></p>
+      </div>
+      <div class="sort">
+        <label for="sortInput">排序 <span class="en">Sort</span></label>
+        <select id="sortInput">
+          <option value="time">最早出发 Earliest</option>
+          <option value="price">车费最低 Lowest fare</option>
+          <option value="dest">终点 Destination</option>
+          <option value="trips">班次最多 Most departures</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="tableWrap" class="table-wrap">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th class="c-time">出发时间 <span class="en">Departure</span></th>
+            <th class="c-route">线路 <span class="en">Route</span></th>
+            <th class="c-city">城市 <span class="en">City</span></th>
+            <th class="c-fare">车费 <span class="en">Fare</span></th>
+            <th class="c-op">运营商 <span class="en">Operator</span></th>
+            <th class="c-more"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <p class="empty" id="emptyMsg" hidden>没有符合条件的班次。请尝试放宽筛选条件或改用其他关键字。</p>
+  </section>
+
+  <!-- ==================== about ==================== -->
+  <section class="panel about" aria-label="数据来源 About the data">
+    <h2>数据来源 <span class="en">Data sources</span></h2>
+    <ul id="sourceList"></ul>
+    <p class="disclaimer">
+      本页为第三方整理的搜索工具，班次与车费以官方公布为准，出发前请向运营商或口岸办公室确认。
+      <br>
+      <span class="en">Unofficial search tool. Timetables and fares follow the official port-office tables; confirm with the operator before travelling.</span>
+    </p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>最后更新 Last updated: <span id="generatedAt"></span></p>
+    <p>班次共 <span id="totalRoutes"></span> 条 <span class="sep">·</span> 地点 <span id="totalPlaces"></span> 个</p>
+  </div>
+</footer>
+
+<script src="data/bus.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

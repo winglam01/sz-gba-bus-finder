@@ -1,0 +1,19 @@
+{
+  "name": "深圳 ⇄ 大灣區・澳門 直通巴士時刻表",
+  "short_name": "深港巴士時刻表",
+  "description": "深圳出發前往大灣區及澳門的私營直通巴士與班車時刻表，可按日期、起點、終點（支援拼音及首字母）搜尋並查閱車費。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8fa",
+  "theme_color": "#0f3d5c",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
