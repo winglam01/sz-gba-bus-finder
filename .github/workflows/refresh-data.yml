@@ -9,9 +9,23 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # Git Bash on the Windows runner - keeps the step scripts portable
+    shell: bash
+
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    # ka.sz.gov.cn negotiates a TLS key exchange that OpenSSL rejects
+    # (BAD_ECPOINT), so the Linux runners cannot talk to it at all.  The
+    # schannel-based curl.exe that ships with Windows speaks the server's
+    # dialect, so the whole pipeline runs on a Windows runner instead.
+    runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -22,8 +36,14 @@ jobs:
       - name: Install dependencies
         run: pip install pypinyin opencc-python-reimplemented
 
+      # Only run on a manual trigger: the sweep hits a dozen extra pages and
+      # the site starts refusing connections once it is hammered.  It is
+      # useful for spotting a newly published table revision, not for
+      # refreshing the data itself.
       - name: Discover newest source tables
-        run: python tools/discover-sources.py
+        if: github.event_name == 'workflow_dispatch'
+        run: python tools/discover-sources.py 8
+        continue-on-error: true
 
       - name: Parse the official port-office tables
         run: python tools/build-port-data.py
@@ -41,12 +61,14 @@ jobs:
         run: |
           git config user.name  'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add data/bus.json data/bus.js
-          if git diff --staged --quiet; then
+          if python tools/check-data-changed.py; then
             echo 'no data change'
           else
+            git add data/bus.json data/bus.js
             git commit -m 'chore: refresh timetable data'
             git push
           fi
         # GitHub Pages is served straight from the main branch, so the commit
         # above is all it takes to publish the refreshed timetable.
+        # check-data-changed.py ignores the build timestamp, so a week in
+        # which nothing was republished leaves the repo untouched.

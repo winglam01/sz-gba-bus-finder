@@ -404,6 +404,8 @@ def parse_coach(grid, cols, ctx):
 
 def main() -> None:
     records: list[dict] = []
+    fetched = 0
+    failed: list[str] = []
     for pid, (port_key, port_name, schema) in SOURCES.items():
         path = RAW / f"post_{pid}.html"
         if not path.exists() or path.stat().st_size == 0:
@@ -414,9 +416,12 @@ def main() -> None:
                 )
             except Exception as exc:
                 print(f"could not fetch post_{pid}.html: {exc}", file=sys.stderr)
+                failed.append(port_name)
                 continue
+            fetched += 1
         else:
             doc = path.read_text(encoding="utf-8", errors="replace")
+            fetched += 1
         m = re.search(r'<meta name="PubDate" content="([^"]*)"', doc)
         ctx = {
             "source_id": pid,
@@ -494,6 +499,14 @@ def main() -> None:
         print(f"{port_name:8s} cols={cols}", file=sys.stderr)
 
     OUT.mkdir(parents=True, exist_ok=True)
+    if not fetched:
+        # every source is unreachable — refuse to write an empty dataset,
+        # otherwise a transient outage would wipe the published timetable.
+        raise SystemExit(
+            "could not fetch any port-office table ("
+            + ", ".join(failed)
+            + "); keeping the previously published data"
+        )
     (OUT / "routes.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8"
     )

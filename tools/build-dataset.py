@@ -11,11 +11,20 @@ import pathlib
 import re
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 
 from pypinyin import Style, lazy_pinyin
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
+
+HKT = timezone(timedelta(hours=8))
+
+
+def _now_hkt() -> datetime:
+    """Current time in Hong Kong time, as a fixed UTC+8 offset."""
+    return datetime.now(HKT)
+
 
 # ---------------------------------------------------------------- region rules
 # (keyword, region, city). Longest / most specific keywords are checked first.
@@ -687,7 +696,9 @@ def main() -> None:
                     script_map[a] = b
 
     meta = {
-        "generated": __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
+        # fixed UTC+8 so the stamp means the same thing wherever the build
+        # runs (the CI runner is on UTC, a local rebuild is not).
+        "generated": _now_hkt().strftime("%Y-%m-%d %H:%M HKT"),
         "sources": [],
         "gbaCities": GBA_CITIES,
         "scriptMap": script_map,
@@ -734,10 +745,12 @@ def main() -> None:
 
     payload = {"meta": meta, "places": places, "routes": out_routes}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    (DATA / "bus.json").write_text(blob, encoding="utf-8")
+    # newline="\n" keeps the output byte-identical on every platform, so the
+    # CI runner never produces a spurious CRLF-only diff.
+    (DATA / "bus.json").write_text(blob, encoding="utf-8", newline="\n")
     # also emit a plain-script copy so the page works from file:// without fetch()
     (DATA / "bus.js").write_text(
-        "window.__BUS_DATA__=" + blob + ";\n", encoding="utf-8"
+        "window.__BUS_DATA__=" + blob + ";\n", encoding="utf-8", newline="\n"
     )
 
     print(f"routes={len(out_routes)} places={len(places)}")

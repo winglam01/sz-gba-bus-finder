@@ -87,6 +87,13 @@ result locally (`node tools/serve-web.mjs`, then open <http://localhost:8899>).
 A GitHub Actions workflow refreshes the dataset on a schedule and commits the
 result, so the live site stays current without manual work.
 
+> **Note on the runner:** `ka.sz.gov.cn` negotiates a TLS key exchange that
+> OpenSSL rejects with `BAD_ECPOINT`, so every OpenSSL-backed client
+> (Python's `urllib`, Linux `curl`, `wget`/GnuTLS) fails against it. The
+> schannel-based `curl.exe` that ships with Windows works, so the workflow runs
+> on `windows-latest` and `tools/fetch.py` tries the Windows system curl first,
+> then the other clients, then the Wayback Machine as a last resort.
+
 ## Data notes
 
 * Timetables and fares follow the official tables as published — **always
