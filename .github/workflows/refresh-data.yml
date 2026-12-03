@@ -2,7 +2,8 @@ name: Refresh timetable data
 
 on:
   schedule:
-    # every Monday 03:17 HKT - the port office republishes monthly
+    # GitHub cron is always UTC - 03:17 UTC is 11:17 HKT on a Monday, and the
+    # port office republishes its tables monthly.
     - cron: '17 3 * * 1'
   workflow_dispatch:
 

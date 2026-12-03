@@ -93,6 +93,11 @@ result, so the live site stays current without manual work.
 > schannel-based `curl.exe` that ships with Windows works, so the workflow runs
 > on `windows-latest` and `tools/fetch.py` tries the Windows system curl first,
 > then the other clients, then the Wayback Machine as a last resort.
+>
+> The workflow rebuilds the dataset, compares it with the committed one
+> (`tools/check-data-changed.py`, which ignores the build timestamp) and only
+> commits when the timetable itself has moved — so a week in which nothing was
+> republished leaves the repository untouched.
 
 ## Data notes
 
