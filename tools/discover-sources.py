@@ -1,54 +1,14 @@
 #!/usr/bin/env python3
 """Discover every article in the Shenzhen Port Office '口岸直巴短线交通' column."""
-import gzip
 import pathlib
 import re
-import shutil
-import ssl
-import subprocess
 import sys
-import urllib.error
-import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fetch import fetch  # noqa: E402
 
 RAW = pathlib.Path(__file__).resolve().parent.parent / "data" / "raw"
 RAW.mkdir(parents=True, exist_ok=True)
-
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-
-
-def _with_urllib(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=120, context=ssl.create_default_context()) as r:
-        body = r.read()
-        if r.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
-        return body
-
-
-def _with_curl(url: str, out: pathlib.Path) -> bytes:
-    """The government site rejects some TLS clients, so fall back to curl."""
-    exe = shutil.which("curl") or shutil.which("curl.exe")
-    if not exe:
-        raise RuntimeError("neither urllib nor curl could fetch " + url)
-    tmp = out.with_suffix(".part")
-    subprocess.run(
-        [exe, "-sSL", "--max-time", "120", "--compressed", "-A", UA, "-o", str(tmp), url],
-        check=True,
-    )
-    body = tmp.read_bytes()
-    tmp.unlink(missing_ok=True)
-    return body
-
-
-def fetch(url: str, out: pathlib.Path) -> str:
-    """Download to `out` (cached) and return the decoded text."""
-    if not out.exists() or out.stat().st_size == 0:
-        try:
-            out.write_bytes(_with_urllib(url))
-        except (urllib.error.URLError, OSError) as exc:
-            print(f"  urllib failed ({exc}); retrying with curl", file=sys.stderr)
-            out.write_bytes(_with_curl(url, out))
-    return out.read_text(encoding="utf-8", errors="replace")
 
 
 def main() -> None:

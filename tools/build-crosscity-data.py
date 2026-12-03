@@ -16,7 +16,9 @@ import json
 import pathlib
 import re
 import sys
-import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fetch import fetch  # noqa: E402
 
 from opencc import OpenCC
 
@@ -37,13 +39,9 @@ REGION_MAP = {
 }
 
 
-def fetch() -> list[dict]:
+def fetch_rows() -> list[dict]:
     local = RAW / "encrypted-data.json"
-    if not local.exists() or local.stat().st_size == 0:
-        req = urllib.request.Request(SRC, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            local.write_bytes(r.read())
-    text = local.read_text(encoding="utf-8").strip()
+    text = fetch(SRC, local).strip()
     if text.startswith("["):
         return json.loads(text)
     import base64
@@ -109,7 +107,7 @@ def split_stops(text: str) -> list[str]:
 
 
 def main() -> None:
-    rows = fetch()
+    rows = fetch_rows()
 
     # 1. collect every published Shenzhen stop list, keyed by operator
     stop_lists: list[tuple[str, list[str]]] = []

@@ -26,6 +26,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 OUT = ROOT / "data"
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fetch import fetch  # noqa: E402
+
 # post id -> (port key, display name, schema) — newest revision of each table
 SOURCES = {
     "13080440": ("shenzhen_bay", "深圳湾口岸", "cross_border"),
@@ -403,10 +406,17 @@ def main() -> None:
     records: list[dict] = []
     for pid, (port_key, port_name, schema) in SOURCES.items():
         path = RAW / f"post_{pid}.html"
-        if not path.exists():
-            print(f"missing {path}", file=sys.stderr)
-            continue
-        doc = path.read_text(encoding="utf-8", errors="replace")
+        if not path.exists() or path.stat().st_size == 0:
+            # not cached yet — fetch it with the same multi-client fetcher
+            try:
+                doc = fetch(
+                    f"https://ka.sz.gov.cn/bmfw/kazb/content/post_{pid}.html", path
+                )
+            except Exception as exc:
+                print(f"could not fetch post_{pid}.html: {exc}", file=sys.stderr)
+                continue
+        else:
+            doc = path.read_text(encoding="utf-8", errors="replace")
         m = re.search(r'<meta name="PubDate" content="([^"]*)"', doc)
         ctx = {
             "source_id": pid,
