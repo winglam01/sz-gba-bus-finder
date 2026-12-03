@@ -18,6 +18,10 @@ defaults:
     # Git Bash on the Windows runner - keeps the step scripts portable
     shell: bash
 
+env:
+  # the Windows console defaults to cp1252, which cannot print Chinese
+  PYTHONIOENCODING: utf-8
+
 jobs:
   refresh:
     # ka.sz.gov.cn negotiates a TLS key exchange that OpenSSL rejects

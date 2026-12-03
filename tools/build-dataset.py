@@ -15,6 +15,14 @@ from datetime import datetime, timedelta, timezone
 
 from pypinyin import Style, lazy_pinyin
 
+# Windows consoles default to a legacy code page (cp1252); printing Chinese
+# would raise UnicodeEncodeError, so force UTF-8 on the streams.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 

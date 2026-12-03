@@ -22,6 +22,14 @@ import urllib.request
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
+# Windows consoles default to a legacy code page (cp1252); printing Chinese
+# would raise UnicodeEncodeError, so force UTF-8 on the streams.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 # Wayback snapshot stamps to try, newest first.  `id_` is the most recent
 # snapshot, `2id_` the one before it, the year-stamped forms are pinned.
 ARCHIVE_STAMPS = ("2026id_", "2025id_", "2id_", "id_")
